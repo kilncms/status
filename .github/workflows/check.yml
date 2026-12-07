@@ -39,7 +39,7 @@ jobs:
     outputs:
       changed: ${{ steps.ask.outputs.changed }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Ask each part
         id: ask
         env:
@@ -74,15 +74,15 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main   # the commit the check job may have just made
       - name: Gather the page
         run: |
           mkdir _site
           cp index.html status.json history.json _site/
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
