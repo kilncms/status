@@ -4,7 +4,7 @@
       "id": "drill",
       "name": "Drill (a test, nothing is down)",
       "down_at": "2026-12-07T15:38:42Z",
-      "up_at": null,
+      "up_at": "2026-12-07T15:39:41Z",
       "detail": "HTTP 404",
       "issue": 1
     }
