@@ -1,5 +1,5 @@
 {
-  "written": "2026-12-07T15:33:31Z",
+  "written": "2026-12-07T15:38:42Z",
   "watching_since": "2026-12-07T15:33:31Z",
   "checks": [
     {
@@ -37,6 +37,15 @@
       "since": "2026-12-07T15:33:31Z",
       "detail": "",
       "issue": null
+    },
+    {
+      "id": "drill",
+      "name": "Drill (a test, nothing is down)",
+      "where": "a made-up address",
+      "state": "down",
+      "since": "2026-12-07T15:38:42Z",
+      "detail": "HTTP 404",
+      "issue": 1
     }
   ]
 }
