@@ -1,0 +1,42 @@
+{
+  "written": "2026-12-07T15:33:31Z",
+  "watching_since": "2026-12-07T15:33:31Z",
+  "checks": [
+    {
+      "id": "website",
+      "name": "Website",
+      "where": "kilncms.com",
+      "state": "up",
+      "since": "2026-12-07T15:33:31Z",
+      "detail": "",
+      "issue": null
+    },
+    {
+      "id": "dashboard",
+      "name": "Dashboard",
+      "where": "app.kilncms.com",
+      "state": "up",
+      "since": "2026-12-07T15:33:31Z",
+      "detail": "",
+      "issue": null
+    },
+    {
+      "id": "service",
+      "name": "Editing and sign-in service",
+      "where": "auth.kilncms.com",
+      "state": "up",
+      "since": "2026-12-07T15:33:31Z",
+      "detail": "",
+      "issue": null
+    },
+    {
+      "id": "demo",
+      "name": "Demo",
+      "where": "demo.kilncms.com",
+      "state": "up",
+      "since": "2026-12-07T15:33:31Z",
+      "detail": "",
+      "issue": null
+    }
+  ]
+}
