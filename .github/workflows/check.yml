@@ -1,0 +1,88 @@
+name: Check
+
+# Every 5 minutes, from GitHub's servers: do the public parts of Kiln answer?
+# The parts are listed in checks.json. scripts/check.mjs asks each one, twice
+# about 20 seconds apart before calling it down.
+#
+# A commit is made only when something changed (a part went down or came back,
+# the list changed) and once a week, so that GitHub does not switch the
+# schedule off for want of activity (it does after 60 days without a commit).
+# Down opens an issue "Down: <name>", assigned; back comments and closes it.
+#
+# This run stays green while Kiln is down: the issue is the alarm. It goes red
+# only when the watch itself is broken (an issue could not be opened or closed).
+#
+# GitHub starts scheduled runs late when it is busy, so "every 5 minutes" is
+# the aim, not a promise. The page shows when the last check really ran.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md']
+
+permissions: {}
+
+concurrency:
+  group: check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: ask each part
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write   # commit status.json and history.json when something changed
+      issues: write     # open and close "Down: <name>"
+    outputs:
+      changed: ${{ steps.ask.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask each part
+        id: ask
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          STATUS_ASSIGNEE: erikkwilder
+        run: node scripts/check.mjs
+      - name: Keep what changed
+        if: always() && steps.ask.outputs.changed == 'true'
+        env:
+          MESSAGE: ${{ steps.ask.outputs.message }}
+        run: |
+          git config user.name 'kiln-status-watch'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add status.json history.json
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "$MESSAGE"
+          git push || { git pull --rebase && git push; }
+
+  publish:
+    name: publish the page
+    needs: check
+    # After a change, after a push, and when run by hand. A scheduled run that
+    # found nothing new publishes nothing: the page already says it.
+    if: needs.check.outputs.changed == 'true' || github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main   # the commit the check job may have just made
+      - name: Gather the page
+        run: |
+          mkdir _site
+          cp index.html status.json history.json _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

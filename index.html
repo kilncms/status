@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Kiln status</title>
+<meta name="description" content="Whether Kiln's website, dashboard, editing service and demo are answering right now. Checked every 5 minutes from GitHub.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%232f7d4f'/%3E%3C/svg%3E">
+<style>
+  :root { --ink: #1c1917; --muted: #6b645c; --line: #e7e2da; --paper: #faf8f5; --card: #ffffff; --up: #2f7d4f; --up-soft: #e9f4ed; --down: #b3261e; --down-soft: #fbeceb; --wait: #8a8178; --wait-soft: #f1eee9; }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); }
+  body { margin: 0; color: var(--ink); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 640px; margin: 0 auto; padding: 40px 16px 56px; }
+  a { color: inherit; }
+  header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 28px; }
+  .brand { font-weight: 700; font-size: 20px; text-decoration: none; letter-spacing: -0.01em; }
+  header span { color: var(--muted); font-size: 16px; }
+  .overall { display: flex; gap: 14px; align-items: flex-start; padding: 20px; border-radius: 12px; border: 1px solid var(--line); background: var(--wait-soft); }
+  .overall.up { background: var(--up-soft); border-color: #cfe6d7; }
+  .overall.down { background: var(--down-soft); border-color: #f1cfcc; }
+  .overall h1 { margin: 0; font-size: 22px; line-height: 1.25; letter-spacing: -0.01em; }
+  .overall p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+  .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--wait); margin-top: 8px; }
+  .up > .dot { background: var(--up); }
+  .down > .dot { background: var(--down); }
+  h2 { margin: 36px 0 10px; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  ul { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  li { padding: 14px 16px; border-top: 1px solid var(--line); }
+  li:first-child { border-top: 0; }
+  .parts li { display: flex; gap: 12px; align-items: flex-start; }
+  .parts .dot { margin-top: 6px; width: 10px; height: 10px; }
+  .parts .name { font-weight: 600; }
+  .parts .where { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+  .parts .text { flex: 1; min-width: 0; }
+  .parts .state { flex: none; text-align: right; font-size: 14px; color: var(--up); font-weight: 600; }
+  .parts .down .state, .parts li.down .state { color: var(--down); }
+  .parts .why { color: var(--muted); font-size: 14px; }
+  .incidents li { font-size: 15px; }
+  .incidents .when { color: var(--muted); font-size: 14px; }
+  .incidents .open { color: var(--down); font-weight: 600; }
+  .empty { color: var(--muted); }
+  footer { margin-top: 32px; color: var(--muted); font-size: 14px; }
+  footer p { margin: 0 0 8px; }
+  .stale { color: var(--down); }
+</style>
+</head>
+<body>
+<main>
+  <header><a class="brand" href="https://kilncms.com/">Kiln</a><span>status</span></header>
+
+  <section id="overall" class="overall" aria-live="polite">
+    <span class="dot" aria-hidden="true"></span>
+    <div>
+      <h1 id="headline">Reading the latest check</h1>
+      <p id="subline"></p>
+    </div>
+  </section>
+
+  <h2>Right now</h2>
+  <ul id="parts" class="parts"><li class="empty">Reading</li></ul>
+
+  <h2>Last 30 days</h2>
+  <ul id="incidents" class="incidents"><li class="empty">Reading</li></ul>
+
+  <footer>
+    <p id="checked">Checked every 5 minutes from GitHub, on servers separate from the ones Kiln runs on.</p>
+    <p id="watching"></p>
+    <p>See something wrong that this page does not show? Write to <a href="mailto:hello@kilncms.com">hello@kilncms.com</a>. <a href="https://github.com/kilncms/status">How this page works</a>.</p>
+  </footer>
+  <noscript><p>This page needs JavaScript to read the latest check. The raw record is in <a href="status.json">status.json</a>.</p></noscript>
+</main>
+<script>
+(function () {
+  var REPO = 'kilncms/status';
+  var DAY = 86400000;
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function when(iso) { return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+  function day(iso) { return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }); }
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+  function span(ms) {
+    var m = Math.max(1, Math.round(ms / 60000));
+    if (m < 60) return plural(m, 'minute');
+    var h = Math.floor(m / 60);
+    if (h < 48) return plural(h, 'hour') + (m % 60 ? ' ' + plural(m % 60, 'minute') : '');
+    return plural(Math.round(h / 24), 'day');
+  }
+  function get(url) { return fetch(url, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }
+
+  function show(status, history) {
+    var checks = (status && status.checks) || [];
+    var down = checks.filter(function (c) { return c.state === 'down'; });
+    var overall = $('overall');
+    overall.className = 'overall ' + (down.length ? 'down' : 'up');
+    $('headline').textContent = down.length
+      ? (down.length === 1 ? down[0].name + ' is not answering' : plural(down.length, 'part') + ' of Kiln are not answering')
+      : 'Everything is answering';
+    $('subline').textContent = down.length
+      ? 'Since ' + when(down[0].since) + '. This page updates when it is back.'
+      : 'The website, the dashboard, the editing service and the demo all answered the last check.';
+
+    var parts = $('parts'); parts.textContent = '';
+    checks.forEach(function (c) {
+      var li = el('li', c.state === 'down' ? 'down' : 'up');
+      var dot = el('span', 'dot'); dot.setAttribute('aria-hidden', 'true'); li.appendChild(dot);
+      var text = el('div', 'text');
+      text.appendChild(el('div', 'name', c.name));
+      if (c.where) text.appendChild(el('div', 'where', c.where));
+      if (c.state === 'down' && c.detail) text.appendChild(el('div', 'why', 'What came back: ' + c.detail));
+      li.appendChild(text);
+      li.appendChild(el('div', 'state', c.state === 'down' ? 'Not answering since ' + when(c.since) : 'Answering'));
+      parts.appendChild(li);
+    });
+    if (!checks.length) parts.appendChild(el('li', 'empty', 'No parts are listed yet.'));
+
+    var now = Date.now();
+    var recent = ((history && history.incidents) || []).filter(function (i) { return !i.up_at || now - Date.parse(i.up_at) < 30 * DAY; })
+      .sort(function (a, b) { return Date.parse(b.down_at) - Date.parse(a.down_at); });
+    var list = $('incidents'); list.textContent = '';
+    recent.forEach(function (i) {
+      var li = el('li');
+      var line = el('div');
+      line.appendChild(el('strong', null, i.name));
+      line.appendChild(document.createTextNode(i.up_at ? ' did not answer for about ' + span(Date.parse(i.up_at) - Date.parse(i.down_at)) + '.' : ' is not answering. '));
+      if (!i.up_at) line.appendChild(el('span', 'open', 'Still going.'));
+      li.appendChild(line);
+      li.appendChild(el('div', 'when', when(i.down_at) + (i.up_at ? ' to ' + when(i.up_at) : '') + (i.detail ? ' · ' + i.detail : '')));
+      list.appendChild(li);
+    });
+    if (!recent.length) list.appendChild(el('li', 'empty', 'No incidents.'));
+
+    if (status && status.watching_since) {
+      var young = now - Date.parse(status.watching_since) < 30 * DAY;
+      $('watching').textContent = 'This watch began on ' + day(status.watching_since) + (young ? ', so the record above starts there.' : '.');
+    }
+  }
+
+  // When the watch last really ran, read from GitHub. It is only a courtesy: when GitHub will not
+  // say (it limits how often a visitor may ask), the line simply stays as it is.
+  function lastRun() {
+    get('https://api.github.com/repos/' + REPO + '/actions/workflows/check.yml/runs?per_page=1&status=completed').then(function (d) {
+      var run = d && d.workflow_runs && d.workflow_runs[0];
+      if (!run) return;
+      var age = Date.now() - Date.parse(run.updated_at);
+      var p = $('checked');
+      p.textContent = 'Checked every 5 minutes from GitHub, on servers separate from the ones Kiln runs on. Last check: ' + span(age) + ' ago' + (run.conclusion === 'success' ? '.' : ', and that check did not finish cleanly.');
+      if (age > 45 * 60000) {
+        p.textContent += ' ';
+        p.appendChild(el('span', 'stale', 'That is longer than it should be, so what this page shows may be out of date.'));
+      }
+    }).catch(function () {});
+  }
+
+  function load() {
+    Promise.all([get('status.json'), get('history.json').catch(function () { return { incidents: [] }; })]).then(function (r) { show(r[0], r[1]); }).catch(function () {
+      $('overall').className = 'overall';
+      $('headline').textContent = 'The latest check could not be read';
+      $('subline').textContent = 'Reload in a minute. This says nothing about whether Kiln is answering.';
+    });
+    lastRun();
+  }
+  load();
+  setInterval(load, 120000);
+})();
+</script>
+</body>
+</html>
