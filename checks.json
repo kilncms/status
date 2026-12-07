@@ -3,7 +3,6 @@
     {"id": "website", "name": "Website", "where": "kilncms.com", "url": "https://kilncms.com/", "contains": "Kiln"},
     {"id": "dashboard", "name": "Dashboard", "where": "app.kilncms.com", "url": "https://app.kilncms.com/", "contains": "Kiln"},
     {"id": "service", "name": "Editing and sign-in service", "where": "auth.kilncms.com", "url": "https://auth.kilncms.com/healthz?deep=1", "plain": "https://auth.kilncms.com/healthz", "health": true},
-    {"id": "demo", "name": "Demo", "where": "demo.kilncms.com", "url": "https://demo.kilncms.com/", "contains": "kiln.js"},
-    {"id": "drill", "name": "Drill (a test, nothing is down)", "where": "a made-up address", "url": "https://kilncms.com/"}
+    {"id": "demo", "name": "Demo", "where": "demo.kilncms.com", "url": "https://demo.kilncms.com/", "contains": "kiln.js"}
   ]
 }
