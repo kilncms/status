@@ -1,5 +1,5 @@
 {
-  "written": "2026-12-07T15:39:41Z",
+  "written": "2026-12-07T15:41:08Z",
   "watching_since": "2026-12-07T15:33:31Z",
   "checks": [
     {
@@ -35,15 +35,6 @@
       "where": "demo.kilncms.com",
       "state": "up",
       "since": "2026-12-07T15:33:31Z",
-      "detail": "",
-      "issue": null
-    },
-    {
-      "id": "drill",
-      "name": "Drill (a test, nothing is down)",
-      "where": "a made-up address",
-      "state": "up",
-      "since": "2026-12-07T15:39:41Z",
       "detail": "",
       "issue": null
     }
