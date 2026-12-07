@@ -72,7 +72,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -84,5 +84,17 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
-      - id: deploy
+      # GitHub sometimes has not listed the upload yet when the next step asks for it
+      # (run 47855875052: "Found 0 artifact(s)" one second after a good upload), so a
+      # failed first try waits and tries once more.
+      - name: Publish
+        id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - name: Wait before a second try
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+      - name: Publish, second try
+        id: deploy2
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v5

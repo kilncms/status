@@ -153,8 +153,17 @@
     }).catch(function () {});
   }
 
+  // The record is read twice: this page's own copy, and the one in the repository the watch writes
+  // to. The newer one is shown, so the page still tells the truth if publishing it ever fails.
+  var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   function load() {
-    Promise.all([get('status.json'), get('history.json').catch(function () { return { incidents: [] }; })]).then(function (r) { show(r[0], r[1]); }).catch(function () {
+    var quiet = function () { return null; };
+    Promise.all([get('status.json').catch(quiet), get(RAW + 'status.json').catch(quiet)]).then(function (s) {
+      var own = s[0], repo = s[1];
+      if (!own && !repo) throw new Error('unread');
+      var useRepo = !!repo && (!own || Date.parse(repo.written) > Date.parse(own.written));
+      return get((useRepo ? RAW : '') + 'history.json').catch(function () { return { incidents: [] }; }).then(function (h) { show(useRepo ? repo : own, h); });
+    }).catch(function () {
       $('overall').className = 'overall';
       $('headline').textContent = 'The latest check could not be read';
       $('subline').textContent = 'Reload in a minute. This says nothing about whether Kiln is answering.';
