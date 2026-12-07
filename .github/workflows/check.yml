@@ -45,6 +45,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           STATUS_ASSIGNEE: erikkwilder
+          BACKUP_OK_AT: ${{ vars.BACKUP_OK_AT }}
         run: node scripts/check.mjs
       - name: Keep what changed
         if: always() && steps.ask.outputs.changed == 'true'

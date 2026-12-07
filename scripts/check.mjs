@@ -195,6 +195,35 @@ for (const was of prev.checks || []) {
   if (incident) incident.up_at = now;
   if (!DRY && !(await closeIssue(was, `**${was.name}** was taken off the list of parts this watch asks, so this issue closes without an answer from it.`))) trouble = true;
 }
+// The nightly backup runs on the operator's own computer, and after each good run it sets this
+// repository's variable BACKUP_OK_AT (seconds since 1970). No report for BACKUP_MAX_HOURS means the
+// backup has stopped, or the computer it runs on has. This is kept off the public page: the issue is
+// the whole alarm. Nothing happens until the first report has arrived.
+const BACKUP_OK_AT = Number(process.env.BACKUP_OK_AT || 0);
+const BACKUP_MAX_HOURS = Number(process.env.BACKUP_MAX_HOURS || 30);
+if (BACKUP_OK_AT > 0 && !DRY && TOKEN && REPO) {
+  const title = 'Down: nightly backup';
+  const last = stamp(new Date(BACKUP_OK_AT * 1000));
+  const hours = Math.floor((nowMs / 1000 - BACKUP_OK_AT) / 3600);
+  const open = await findOpenIssue(title);
+  if (hours >= BACKUP_MAX_HOURS && !open) {
+    const body = [
+      `The nightly backup of Kiln's database has not reported a good run for ${plural(hours, 'hour')}. The last good one reported at ${last} (UTC).`,
+      '',
+      'Either the backup is failing (it texts the operator when all its tries fail), or the computer it runs on is off or offline. While it is off, the alerts and texts that run there are off too.',
+      '',
+      'This issue closes by itself when a good backup reports in.',
+      RUN_URL ? `\nThe run that saw it: ${RUN_URL}` : '',
+    ].join('\n');
+    let r = await gh('POST', `/repos/${REPO}/issues`, { title, body, ...(ASSIGNEE ? { assignees: [ASSIGNEE] } : {}) });
+    if (!r.ok && ASSIGNEE) r = await gh('POST', `/repos/${REPO}/issues`, { title, body });
+    if (!r.ok) { trouble = true; console.error('nightly backup: the issue could NOT be opened; the next run tries again.'); }
+    else console.log(`nightly backup: no good run for ${hours} hours; issue opened`);
+  } else if (hours < BACKUP_MAX_HOURS && open) {
+    if (!(await closeIssue({ name: 'nightly backup', issue: open }, `A good backup reported in at ${last} (UTC).`))) trouble = true;
+    else console.log('nightly backup: reported in again; issue closed');
+  } else console.log(`nightly backup: last good run ${hours} hours ago${open ? ' (issue open)' : ''}`);
+}
 const lastWritten = Date.parse(prev.written || '');
 if (!notes.length && (!hadStatus || Number.isNaN(lastWritten))) notes.push('First check');
 if (!notes.length && nowMs - lastWritten > STAMP_DAYS * DAY) notes.push('Weekly stamp: still watching');
